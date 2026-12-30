@@ -177,6 +177,25 @@ export interface LiveAccountSummary {
 
 const TOKEN_KEY = "myk_trading_jwt";
 
+const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || "")
+  .trim()
+  .replace(/\/+$/, "");
+
+export function apiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return API_BASE ? `${API_BASE}${path.startsWith("/") ? path : `/${path}`}` : path;
+}
+
+function wsUrl(path: string): string {
+  if (API_BASE) {
+    const parsed = new URL(API_BASE);
+    const proto = parsed.protocol === "https:" ? "wss:" : "ws:";
+    return `${proto}//${parsed.host}${path}`;
+  }
+  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${proto}//${window.location.host}${path}`;
+}
+
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -196,7 +215,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(apiUrl(path), { ...options, headers });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
     if (res.status === 401) {
@@ -220,8 +239,7 @@ export function useMarketStream(enabled: boolean) {
 
     const connect = () => {
       if (cancelled) return;
-      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const ws = new WebSocket(`${proto}//${window.location.host}/ws/markets`);
+      const ws = new WebSocket(wsUrl("/ws/markets"));
       wsRef.current = ws;
 
       ws.onopen = () => {
