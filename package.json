@@ -1,0 +1,39 @@
+{
+  "name": "myk-trading",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "cf-typegen": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply myk-trading-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply myk-trading-db --remote",
+    "cf:check": "node scripts/cloudflare-provision.mjs --check",
+    "cf:provision": "node scripts/cloudflare-provision.mjs",
+    "cf:verify": "node scripts/cloudflare-provision.mjs --verify",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "hono": "^4.7.0",
+    "lightweight-charts": "^5.0.0",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.0.0",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.7",
+    "wrangler": "^4.0.0"
+  }
+}

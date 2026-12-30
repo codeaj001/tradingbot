@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.local
+*.log
+.DS_Store
+CLOUDFLARE_DEPLOYMENT_GUIDE.md
+CodeAJ_Feature_Summary (3).docx
+apps/
+migrations/
+package-lock.json
+scripts/
+worker/
+worker-configuration.d.ts
+wrangler.jsonc

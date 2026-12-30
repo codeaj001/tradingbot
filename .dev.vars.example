@@ -1,0 +1,24 @@
+# Copy this file to .dev.vars for local development (never commit .dev.vars!)
+# In production, set these using: npx wrangler secret put <KEY_NAME>
+
+# Required: Random secret string for signing user login tokens (generate any long random string)
+JWT_SECRET=myk-trading-local-dev-secret-change-in-production-9f8e7d6c5b4a
+
+# Required for Live Broker Vault: 32+ char master secret for AES-256-GCM encryption of per-user API keys
+BROKER_ENCRYPTION_KEY=myk-local-broker-vault-key-change-in-production-32bytes
+
+# Optional: Google Gemini API key (https://aistudio.google.com/apikey)
+# Leave blank to run with the built-in quantitative analysis engine locally
+GEMINI_API_KEY=
+
+# Optional: Twelve Data API key for live Forex, Gold (XAU/USD), and Indices quotes
+# Leave blank to use live Binance crypto prices + realistic simulated Forex/Gold/Indices feeds
+TWELVEDATA_API_KEY=
+
+# Optional: Finnhub API key for live Economic Calendar (NewsIQ)
+# Leave blank to use the built-in upcoming macro calendar (NFP, CPI, FOMC, GDP, etc.)
+FINNHUB_API_KEY=
+
+# Optional: Comma-separated owner emails that automatically receive Admin Dashboard access
+# (Note: The very first non-guest account created on a fresh database also becomes Admin automatically)
+ADMIN_EMAILS=

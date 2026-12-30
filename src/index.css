@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+:root {
+  --myk-bg: #F4F6FB;
+  --myk-surface: #FFFFFF;
+  --myk-border: #E6E9F0;
+  --myk-ink: #0B0D11;
+  --myk-muted: #5C6475;
+  --myk-blue: #6495ED;
+  --myk-blue-dark: #4A7CE0;
+  --myk-blue-tint: #EEF3FD;
+  --myk-profit: #16A34A;
+  --myk-loss: #DC2626;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: "Manrope", system-ui, sans-serif;
+    background-color: var(--myk-bg);
+    color: var(--myk-ink);
+    caret-color: var(--myk-blue-dark);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--myk-blue);
+    outline-offset: 2px;
+  }
+
+  .font-mono-num {
+    font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Isometric 3D Hero Tiles (GPU-composited only) */
+.iso-tile {
+  transform: rotateX(52deg) rotateZ(-42deg);
+  transform-style: preserve-3d;
+  box-shadow:
+    -10px 14px 28px -8px rgba(11, 13, 17, 0.09),
+    -2px 3px 0 0 #E4E8F1,
+    -4px 6px 0 0 #ECEFF6;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.iso-tile:hover {
+  transform: rotateX(52deg) rotateZ(-42deg) translate3d(6px, -6px, 14px);
+  box-shadow:
+    -18px 24px 36px -10px rgba(100, 149, 237, 0.24),
+    -3px 4px 0 0 #DCE4F5,
+    -6px 8px 0 0 #E8EEF9;
+}
+
+/* Orbital Radar Animation */
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-counter {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.orbit-ring-slow {
+  animation: orbit-spin 34s linear infinite;
+}
+
+.orbit-counter-slow {
+  animation: orbit-counter 34s linear infinite;
+}
+
+.orbit-ring-med {
+  animation: orbit-spin 24s linear infinite reverse;
+}
+
+.orbit-counter-med {
+  animation: orbit-counter 24s linear infinite reverse;
+}
+
+/* Rebranded Landing Page Utilities */
+.hero-ink-gradient {
+  background-image: linear-gradient(180deg, #0B0D11 0%, #3F4756 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mascot-blend-mask {
+  -webkit-mask-image: linear-gradient(to bottom, black 72%, transparent 99%);
+  mask-image: linear-gradient(to bottom, black 72%, transparent 99%);
+}
+
+@keyframes float-card-a {
+  0%, 100% {
+    transform: rotate(-6deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(-5deg) translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes float-card-b {
+  0%, 100% {
+    transform: rotate(6deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(5deg) translate3d(0, -7px, 0);
+  }
+}
+
+.float-card-left {
+  animation: float-card-a 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+.float-card-right {
+  animation: float-card-b 7.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-ring-slow,
+  .orbit-counter-slow,
+  .orbit-ring-med,
+  .orbit-counter-med,
+  .float-card-left,
+  .float-card-right {
+    animation: none;
+  }
+  .iso-tile:hover {
+    transform: rotateX(52deg) rotateZ(-42deg);
+  }
+}
+
+dialog::backdrop {
+  background: rgba(11, 13, 17, 0.4);
+  backdrop-filter: blur(4px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D8DDE8;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #AEB7C9;
+}
