@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { demoApiFetch, subscribeDemoQuotes } from "./demo-backend";
 
 export interface MarketQuote {
   symbol: string;
@@ -176,10 +177,33 @@ export interface LiveAccountSummary {
 }
 
 const TOKEN_KEY = "myk_trading_jwt";
+const DEMO_MODE_KEY = "myk_sandbox_mode";
 
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || "")
   .trim()
   .replace(/\/+$/, "");
+
+let demoModeActive =
+  !API_BASE &&
+  typeof window !== "undefined" &&
+  window.sessionStorage.getItem(DEMO_MODE_KEY) === "1";
+
+const demoListeners = new Set<() => void>();
+
+export function isDemoMode(): boolean {
+  return demoModeActive;
+}
+
+function enableDemoMode(): void {
+  if (demoModeActive) return;
+  demoModeActive = true;
+  try {
+    window.sessionStorage.setItem(DEMO_MODE_KEY, "1");
+  } catch {
+    // ignore
+  }
+  for (const fn of demoListeners) fn();
+}
 
 export function apiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
@@ -206,6 +230,10 @@ export function setStoredToken(token: string | null): void {
 }
 
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (demoModeActive) {
+    return demoApiFetch<T>(path, options);
+  }
+
   const token = getStoredToken();
   const headers = new Headers(options.headers || {});
   if (!headers.has("Content-Type") && options.body) {
@@ -215,7 +243,25 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(apiUrl(path), { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(path), { ...options, headers });
+  } catch (err) {
+    // Network error when no remote API_BASE is configured (static preview)
+    if (!API_BASE) {
+      enableDemoMode();
+      return demoApiFetch<T>(path, options);
+    }
+    throw err;
+  }
+
+  const contentType = (res.headers.get("content-type") || "").toLowerCase();
+  // On Vercel / static SPA hosts without a backend, /api/* rewrites to text/html (index.html)
+  if (!API_BASE && !contentType.includes("application/json")) {
+    enableDemoMode();
+    return demoApiFetch<T>(path, options);
+  }
+
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
     if (res.status === 401) {
@@ -230,15 +276,34 @@ export function useMarketStream(enabled: boolean) {
   const [quotes, setQuotes] = useState<MarketQuote[]>([]);
   const [connected, setConnected] = useState(false);
   const [latestPulse, setLatestPulse] = useState<TradeIdea | null>(null);
+  const [inDemo, setInDemo] = useState(demoModeActive);
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
+    const sync = () => setInDemo(true);
+    demoListeners.add(sync);
+    if (demoModeActive) setInDemo(true);
+    return () => {
+      demoListeners.delete(sync);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!enabled) return;
+
+    if (inDemo) {
+      setConnected(true);
+      return subscribeDemoQuotes((nextQuotes, pulse) => {
+        setQuotes(nextQuotes);
+        if (pulse) setLatestPulse(pulse);
+      });
+    }
+
     let cancelled = false;
     let reconnectTimer: number | undefined;
 
     const connect = () => {
-      if (cancelled) return;
+      if (cancelled || demoModeActive) return;
       const ws = new WebSocket(wsUrl("/ws/markets"));
       wsRef.current = ws;
 
@@ -263,7 +328,7 @@ export function useMarketStream(enabled: boolean) {
       };
 
       ws.onclose = () => {
-        if (!cancelled) {
+        if (!cancelled && !demoModeActive) {
           setConnected(false);
           reconnectTimer = window.setTimeout(connect, 2500);
         }
@@ -281,7 +346,7 @@ export function useMarketStream(enabled: boolean) {
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [enabled]);
+  }, [enabled, inDemo]);
 
   return { quotes, connected, latestPulse };
 }

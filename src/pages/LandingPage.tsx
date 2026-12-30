@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { ApexPulseLogo } from "../components/ApexPulseLogo";
-import { apiUrl } from "../lib/api";
+import { apiFetch } from "../lib/api";
 import { formatPrice } from "../lib/format";
 import type { MarketQuote } from "../lib/api";
 
@@ -94,9 +94,8 @@ export function LandingPage({
   const revealSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    fetch(apiUrl("/api/public/ticker"))
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { quotes?: MarketQuote[] } | null) => {
+    apiFetch<{ quotes?: MarketQuote[] }>("/api/public/ticker")
+      .then((data) => {
         if (data?.quotes) setTicker(data.quotes);
       })
       .catch(() => {});
