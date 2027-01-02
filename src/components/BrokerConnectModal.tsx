@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ShieldCheck, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { BookOpen, ArrowUpRight, ShieldCheck, X } from "lucide-react";
 import { apiFetch } from "../lib/api";
 
 export type ConnectProvider = "binance" | "bybit" | "oanda" | "mt5";
@@ -10,6 +10,7 @@ interface BrokerConnectModalProps {
   providerLabel: string;
   onClose: () => void;
   onConnected: () => void;
+  onOpenGuide?: (provider: ConnectProvider) => void;
 }
 
 const METAAPI_REGIONS = [
@@ -26,6 +27,7 @@ export function BrokerConnectModal({
   providerLabel,
   onClose,
   onConnected,
+  onOpenGuide,
 }: BrokerConnectModalProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [environment, setEnvironment] = useState<"testnet" | "live">("testnet");
@@ -94,6 +96,14 @@ export function BrokerConnectModal({
   };
 
   const isCrypto = provider === "binance" || provider === "bybit";
+  const guideHref = `/guides/brokers/${provider}`;
+
+  const handleGuideClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !onOpenGuide) return;
+    e.preventDefault();
+    onClose();
+    onOpenGuide(provider);
+  };
 
   return (
     <dialog
@@ -105,16 +115,28 @@ export function BrokerConnectModal({
       className="m-auto w-[92vw] max-w-md rounded-[28px] border border-[#E6E9F0] bg-white p-0 shadow-2xl"
     >
       <div className="p-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between gap-2">
           <div>
             <h3 className="text-lg font-extrabold text-[#0B0D11]">Connect {providerLabel}</h3>
-            <p className="text-xs text-[#5C6475] mt-0.5">Encrypted with AES-256-GCM per user</p>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-0.5">
+              <p className="text-xs text-[#5C6475]">Encrypted with AES-256-GCM</p>
+              <span className="text-[#DCE1EC]">•</span>
+              <a
+                href={guideHref}
+                onClick={handleGuideClick}
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#4A7CE0] hover:text-[#0B0D11] transition"
+              >
+                <BookOpen className="w-3 h-3" />
+                View guide
+                <ArrowUpRight className="w-3 h-3" />
+              </a>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close connect broker modal"
-            className="w-8 h-8 rounded-lg hover:bg-[#F8F9FB] flex items-center justify-center text-[#5C6475] cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-[#F8F9FB] flex items-center justify-center text-[#5C6475] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

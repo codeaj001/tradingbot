@@ -36,9 +36,18 @@ interface BrokerConnection {
 interface SettingsPageProps {
   user?: UserProfile;
   onModeChanged?: () => void;
+  onOpenGuide?: (provider: ConnectProvider) => void;
+  initialConnectProvider?: ConnectProvider | null;
+  onInitialConnectConsumed?: () => void;
 }
 
-export function SettingsPage({ user, onModeChanged }: SettingsPageProps) {
+export function SettingsPage({
+  user,
+  onModeChanged,
+  onOpenGuide,
+  initialConnectProvider = null,
+  onInitialConnectConsumed,
+}: SettingsPageProps) {
   const [prefs, setPrefs] = useState<Preferences | null>(null);
   const [catalog, setCatalog] = useState<BrokerCatalogItem[]>([]);
   const [connections, setConnections] = useState<BrokerConnection[]>([]);
@@ -80,6 +89,15 @@ export function SettingsPage({ user, onModeChanged }: SettingsPageProps) {
   useEffect(() => {
     loadSettingsAndBrokers();
   }, [loadSettingsAndBrokers]);
+
+  useEffect(() => {
+    if (!initialConnectProvider || catalog.length === 0) return;
+    const match = catalog.find((b) => b.id === initialConnectProvider);
+    if (match) {
+      setModalTarget({ provider: initialConnectProvider, label: match.name });
+      onInitialConnectConsumed?.();
+    }
+  }, [initialConnectProvider, catalog, onInitialConnectConsumed]);
 
   const togglePref = async (key: keyof Preferences) => {
     if (!prefs) return;
@@ -333,16 +351,15 @@ export function SettingsPage({ user, onModeChanged }: SettingsPageProps) {
                       )
                     ) : null}
                   </div>
-                  <div className="text-[11px] text-[#5C6475] mt-0.5">
-                    {b.assetClasses.join(" • ")}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#5C6475] mt-0.5">
+                    <span>{b.assetClasses.join(" • ")}</span>
                     {conn && (
                       <>
-                        {" "}
-                        • <span className="font-mono-num">{conn.key_hint}</span>
+                        <span>•</span>
+                        <span className="font-mono-num">{conn.key_hint}</span>
                         {conn.last_balance != null && (
                           <>
-                            {" "}
-                            •{" "}
+                            <span>•</span>
                             <strong className="font-mono-num text-[#0B0D11]">
                               {formatUsd(conn.last_balance)} {conn.last_currency}
                             </strong>
@@ -350,6 +367,18 @@ export function SettingsPage({ user, onModeChanged }: SettingsPageProps) {
                         )}
                       </>
                     )}
+                    <span>•</span>
+                    <a
+                      href={`/guides/brokers/${b.id}`}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !onOpenGuide) return;
+                        e.preventDefault();
+                        onOpenGuide(b.id);
+                      }}
+                      className="font-bold text-[#4A7CE0] hover:text-[#0B0D11] transition"
+                    >
+                      View guide
+                    </a>
                   </div>
                 </div>
 
@@ -481,6 +510,7 @@ export function SettingsPage({ user, onModeChanged }: SettingsPageProps) {
         provider={modalTarget?.provider || null}
         providerLabel={modalTarget?.label || ""}
         onClose={() => setModalTarget(null)}
+        onOpenGuide={onOpenGuide}
         onConnected={() => {
           loadSettingsAndBrokers();
           onModeChanged?.();

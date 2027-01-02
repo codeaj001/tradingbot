@@ -26,6 +26,7 @@ import {
 } from "./lib/api";
 import { formatUsd } from "./lib/format";
 import { ApexPulseLogo } from "./components/ApexPulseLogo";
+import type { ConnectProvider } from "./components/BrokerConnectModal";
 import { LandingPage } from "./pages/LandingPage";
 
 // Route-level code splitting keeps Landing Page initial bundle ultra-small and blazingly fast
@@ -62,6 +63,19 @@ const SettingsPage = lazy(() =>
 const AdminPage = lazy(() =>
   import("./pages/AdminPage").then((m) => ({ default: m.AdminPage }))
 );
+const BrokerGuidePage = lazy(() =>
+  import("./pages/BrokerGuidePage").then((m) => ({ default: m.BrokerGuidePage }))
+);
+
+const BROKER_GUIDE_PROVIDERS = new Set<ConnectProvider>(["binance", "bybit", "mt5", "oanda"]);
+
+function parseBrokerGuideProvider(path: string): ConnectProvider | null {
+  if (path === "/guides/brokers") return "binance";
+  const match = path.match(/^\/guides\/brokers\/([a-z0-9]+)$/i);
+  if (!match) return null;
+  const candidate = match[1].toLowerCase() as ConnectProvider;
+  return BROKER_GUIDE_PROVIDERS.has(candidate) ? candidate : "binance";
+}
 
 type NavKey =
   | "markets"
@@ -116,6 +130,7 @@ function PageFallback() {
 
 export default function App() {
   const [pathname, setPathname] = useState<string>(getInitialPath);
+  const [pendingConnectBroker, setPendingConnectBroker] = useState<ConnectProvider | null>(null);
   const [booting, setBooting] = useState(() => Boolean(getStoredToken()));
   const [user, setUser] = useState<UserProfile | null>(null);
   const [account, setAccount] = useState<PaperAccount | null>(null);
@@ -237,8 +252,10 @@ export default function App() {
   // Declarative URL guards once initial auth check finishes
   useEffect(() => {
     if (booting) return;
+    const isGuideRoute = parseBrokerGuideProvider(pathname) !== null;
 
     if (!user) {
+      if (isGuideRoute) return;
       if (PROTECTED_PATHS.has(pathname)) {
         navigate("/login", true);
       } else if (pathname !== "/" && pathname !== "/login" && pathname !== "/register") {
@@ -257,7 +274,7 @@ export default function App() {
       return;
     }
 
-    if (pathname !== "/" && !PROTECTED_PATHS.has(pathname)) {
+    if (pathname !== "/" && !isGuideRoute && !PROTECTED_PATHS.has(pathname)) {
       navigate("/markets", true);
     }
   }, [booting, user, pathname, navigate]);
@@ -316,8 +333,25 @@ export default function App() {
     );
   }
 
-  // Public Auth Routes (/login and /register)
+  const guideProvider = parseBrokerGuideProvider(pathname);
+
+  // Public Auth Routes (/login, /register) and Public Broker Setup Guides (/guides/brokers/:provider)
   if (!user) {
+    if (guideProvider) {
+      return (
+        <div className="min-h-screen bg-[#F4F6FB] text-[#0B0D11] p-4 sm:p-8">
+          <Suspense fallback={<PageFallback />}>
+            <BrokerGuidePage
+              provider={guideProvider}
+              isAuthenticated={false}
+              onSelectProvider={(p) => navigate(`/guides/brokers/${p}`)}
+              onBackToSettings={() => navigate("/login")}
+            />
+          </Suspense>
+        </div>
+      );
+    }
+
     const authMode: "login" | "register" = pathname === "/register" ? "register" : "login";
     return (
       <Suspense fallback={<PageFallback />}>
@@ -337,10 +371,12 @@ export default function App() {
     );
   }
 
-  const activeTab: NavKey = PROTECTED_PATHS.has(pathname)
+  const activeTab: NavKey = guideProvider
+    ? "settings"
+    : PROTECTED_PATHS.has(pathname)
     ? (pathname.slice(1) as NavKey)
     : "markets";
-  const isMarkets = activeTab === "markets";
+  const isMarkets = !guideProvider && activeTab === "markets";
 
   return (
     <div
@@ -553,52 +589,69 @@ export default function App() {
           }
         >
           <Suspense fallback={<PageFallback />}>
-            {activeTab === "markets" && (
-              <MarketsPage
-                quotes={quotes}
-                watchlist={watchlist}
-                onToggleWatchlist={handleToggleWatchlist}
-                openTrades={openTrades}
-                onRefreshTrades={refreshProfileAndTrades}
-                onOpenTradeTicket={(quote, idea = null) =>
-                  setTicketState({ open: true, quote, idea })
-                }
-                executionMode={executionMode}
-                refreshNonce={marketsRefreshKey}
+            {guideProvider ? (
+              <BrokerGuidePage
+                provider={guideProvider}
+                isAuthenticated
+                onSelectProvider={(p) => navigate(`/guides/brokers/${p}`)}
+                onBackToSettings={(autoOpen) => {
+                  if (autoOpen) setPendingConnectBroker(autoOpen);
+                  navigate("/settings");
+                }}
               />
-            )}
-            {activeTab === "pulse" && (
-              <PulseSignalsPage
-                quotes={quotes}
-                latestPulse={latestPulse}
-                onOpenTradeTicket={(quote, idea) => setTicketState({ open: true, quote, idea })}
-              />
-            )}
-            {activeTab === "newsiq" && (
-              <NewsIQPage
-                quotes={quotes}
-                onOpenTradeTicket={(quote, idea) => setTicketState({ open: true, quote, idea })}
-              />
-            )}
-            {activeTab === "bot" && (
-              <ScalpingBotPage
-                quotes={quotes}
-                onBotUpdated={refreshProfileAndTrades}
-                executionMode={executionMode}
-              />
-            )}
-            {activeTab === "assistant" && <AssistantPage quotes={quotes} />}
-            {activeTab === "scoreboard" && (
-              <ScoreboardPage onAccountReset={refreshProfileAndTrades} />
-            )}
-            {activeTab === "settings" && (
-              <SettingsPage
-                user={user}
-                onModeChanged={refreshProfileAndTrades}
-              />
-            )}
-            {activeTab === "admin" && user.role === "admin" && (
-              <AdminPage currentUserId={user.id} />
+            ) : (
+              <>
+                {activeTab === "markets" && (
+                  <MarketsPage
+                    quotes={quotes}
+                    watchlist={watchlist}
+                    onToggleWatchlist={handleToggleWatchlist}
+                    openTrades={openTrades}
+                    onRefreshTrades={refreshProfileAndTrades}
+                    onOpenTradeTicket={(quote, idea = null) =>
+                      setTicketState({ open: true, quote, idea })
+                    }
+                    executionMode={executionMode}
+                    refreshNonce={marketsRefreshKey}
+                  />
+                )}
+                {activeTab === "pulse" && (
+                  <PulseSignalsPage
+                    quotes={quotes}
+                    latestPulse={latestPulse}
+                    onOpenTradeTicket={(quote, idea) => setTicketState({ open: true, quote, idea })}
+                  />
+                )}
+                {activeTab === "newsiq" && (
+                  <NewsIQPage
+                    quotes={quotes}
+                    onOpenTradeTicket={(quote, idea) => setTicketState({ open: true, quote, idea })}
+                  />
+                )}
+                {activeTab === "bot" && (
+                  <ScalpingBotPage
+                    quotes={quotes}
+                    onBotUpdated={refreshProfileAndTrades}
+                    executionMode={executionMode}
+                  />
+                )}
+                {activeTab === "assistant" && <AssistantPage quotes={quotes} />}
+                {activeTab === "scoreboard" && (
+                  <ScoreboardPage onAccountReset={refreshProfileAndTrades} />
+                )}
+                {activeTab === "settings" && (
+                  <SettingsPage
+                    user={user}
+                    onModeChanged={refreshProfileAndTrades}
+                    onOpenGuide={(provider) => navigate(`/guides/brokers/${provider}`)}
+                    initialConnectProvider={pendingConnectBroker}
+                    onInitialConnectConsumed={() => setPendingConnectBroker(null)}
+                  />
+                )}
+                {activeTab === "admin" && user.role === "admin" && (
+                  <AdminPage currentUserId={user.id} />
+                )}
+              </>
             )}
           </Suspense>
         </main>
